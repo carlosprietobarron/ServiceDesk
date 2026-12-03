@@ -5,7 +5,9 @@ using ServiceDesk.Identity.Application.Features.Users.AssignRoleToUser;
 using ServiceDesk.Identity.Application.Features.Users.RemoveRoleFromUser;
 using ServiceDesk.Identity.Application.Features.Users.GetUserById;
 using ServiceDesk.Identity.Application.Features.Users.GetUserRoles;
+using ServiceDesk.Identity.Application.Features.Roles.CreateRole;
 using ServiceDesk.Identity.Api.Endpoints;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,11 +23,13 @@ builder.Services.AddScoped<RemoveRoleFromUserHandler>();
 builder.Services.AddScoped<CreateUserHandler>();
 builder.Services.AddScoped<GetUserByIdHandler>();
 builder.Services.AddScoped<GetUserRolesHandler>();
+builder.Services.AddScoped<CreateRoleHandler>();
 
 
 var app = builder.Build();
 // Register Identity Service endpoints
 app.MapUserEndpoints();
+app.MapRoleEndpoints();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
