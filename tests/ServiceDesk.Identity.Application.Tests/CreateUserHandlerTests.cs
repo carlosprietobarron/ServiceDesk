@@ -12,7 +12,9 @@ public sealed class CreateUserHandlerTests
     {
         // Arrange
         var repository = new FakeUserRepository();
-        var handler = new CreateUserHandler(repository);
+        var unitOfWork = new FakeUnitOfWork();
+
+        var handler = new CreateUserHandler(repository, unitOfWork);
 
         // Act
         var user = await handler.HandleAsync(
@@ -24,6 +26,7 @@ public sealed class CreateUserHandlerTests
         Assert.Equal("Ana García", user.DisplayName);
         Assert.True(user.IsActive);
         Assert.Single(repository.Users);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
 
     [Fact]
@@ -31,7 +34,9 @@ public sealed class CreateUserHandlerTests
     {
         // Arrange
         var repository = new FakeUserRepository();
-        var handler = new CreateUserHandler(repository);
+        var unitOfWork = new FakeUnitOfWork();
+
+        var handler = new CreateUserHandler(repository, unitOfWork);
 
         await handler.HandleAsync(
             "ana@empresa.com",
@@ -44,6 +49,7 @@ public sealed class CreateUserHandlerTests
                 "Otra Ana"));
 
         Assert.Single(repository.Users);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
 
     [Theory]
@@ -55,13 +61,16 @@ public sealed class CreateUserHandlerTests
     {
         // Arrange
         var repository = new FakeUserRepository();
-        var handler = new CreateUserHandler(repository);
+        var unitOfWork = new FakeUnitOfWork();
+
+        var handler = new CreateUserHandler(repository, unitOfWork);
 
         // Act & Assert
         await Assert.ThrowsAsync<ArgumentException>(
             () => handler.HandleAsync(email, name));
 
         Assert.Empty(repository.Users);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
 
     private sealed class FakeUserRepository : IUserRepository
@@ -93,4 +102,17 @@ public sealed class CreateUserHandlerTests
             return Task.CompletedTask;
         }
     }
+
+    private sealed class FakeUnitOfWork : IUnitOfWork
+    {
+        public int SaveChangesCallCount { get; private set; }
+
+        public Task<int> SaveChangesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            SaveChangesCallCount++;
+            return Task.FromResult(1);
+        }
+    }
+
 }
