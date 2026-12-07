@@ -32,6 +32,7 @@ jobs:
 
     env:
       ConnectionStrings__Tickets: "Host=localhost;Port=5432;Database=servicedesk_ci;Username=servicedesk_ci;Password=ci_test_password"
+      ConnectionStrings__Identity: "Host=localhost;Port=5432;Database=servicedesk_ci;Username=servicedesk_ci;Password=ci_test_password"
 
     steps:
       - name: Checkout repository
@@ -71,3 +72,21 @@ jobs:
           tests/ServiceDesk.Tickets.IntegrationTests/ServiceDesk.Tickets.IntegrationTests.csproj
           --no-build
           --configuration Release
+
+      - name: Apply Identity database migrations
+        run: >
+          dotnet ef database update
+          --context IdentityDbContext
+          --project src/services/IdentityService/ServiceDesk.Identity.Infrastructure
+          --startup-project src/services/IdentityService/ServiceDesk.Identity.Api
+          --configuration Release
+          --no-build
+
+      - name: Run Identity domain tests
+        run: dotnet test tests/ServiceDesk.Identity.Domain.Tests/ServiceDesk.Identity.Domain.Tests.csproj --no-build --configuration Release
+
+      - name: Run Identity application tests
+        run: dotnet test tests/ServiceDesk.Identity.Application.Tests/ServiceDesk.Identity.Application.Tests.csproj --no-build --configuration Release
+
+      - name: Run Identity integration and API tests
+        run: dotnet test tests/ServiceDesk.Identity.IntegrationTests/ServiceDesk.Identity.IntegrationTests.csproj --no-build --configuration Release

@@ -1,4 +1,5 @@
 
+using ServiceDesk.Identity.Domain.Roles;
 using ServiceDesk.Identity.Domain.Users;
 
 namespace ServiceDesk.Identity.Domain.Tests;
@@ -96,5 +97,81 @@ public sealed class UserTests
         // Assert
         Assert.NotEqual(user1.Id, user2.Id);
     }
+
+    //testing role assignment and removal
+
+    [Fact]
+    public void AssignRole_ShouldAddRoleToUser()
+    {
+        // Arrange
+        var user = new User("ana@empresa.com", "Ana García");
+        var role = new Role("Agent", "Service Desk Agent");
+
+        // Act
+        user.AssignRole(role);
+
+        // Assert
+        Assert.True(user.HasRole(role.Id));
+        Assert.Single(user.Roles);
+    }
+
+    [Fact]
+    public void AssignRole_ShouldRejectDuplicateRole()
+    {
+        // Arrange
+        var user = new User("ana@empresa.com", "Ana García");
+        var role = new Role("Agent", "Service Desk Agent");
+        user.AssignRole(role);
+
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(
+            () => user.AssignRole(role));
+
+        Assert.Single(user.Roles);
+    }
+
+    [Fact]
+    public void AssignRole_ShouldRejectInactiveUser()
+    {
+        // Arrange
+        var user = new User("ana@empresa.com", "Ana García");
+        var role = new Role("Agent", "Service Desk Agent");
+        user.Deactivate();
+
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(
+            () => user.AssignRole(role));
+
+        Assert.Empty(user.Roles);
+    }
+
+    [Fact]
+    public void RemoveRole_ShouldRemoveAssignedRole()
+    {
+        // Arrange
+        var user = new User("ana@empresa.com", "Ana García");
+        var role = new Role("Agent", "Service Desk Agent");
+        user.AssignRole(role);
+
+        // Act
+        user.RemoveRole(role);
+
+        // Assert
+        Assert.False(user.HasRole(role.Id));
+        Assert.Empty(user.Roles);
+    }
+
+    [Fact]
+    public void RemoveRole_ShouldRejectUnassignedRole()
+    {
+        // Arrange
+        var user = new User("ana@empresa.com", "Ana García");
+        var role = new Role("Agent", "Service Desk Agent");
+
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(
+            () => user.RemoveRole(role));
+    }
+
 
 }

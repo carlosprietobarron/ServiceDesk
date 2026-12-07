@@ -5,13 +5,16 @@ namespace ServiceDesk.Identity.Application.Features.Users.CreateUser;
 
 public sealed class CreateUserHandler
 {
-    //dependency injection for the user repository
+    //dependency injection for the user repository and unitofwork
     private readonly IUserRepository _userRepository;
+    private readonly IUnitOfWork _unitOfWork;
     //constructor for the CreateUserHandler class
-    public CreateUserHandler(IUserRepository userRepository)
+    public CreateUserHandler(IUserRepository userRepository, IUnitOfWork unitOfWork)
     {
         ArgumentNullException.ThrowIfNull(userRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
         _userRepository = userRepository;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<User> HandleAsync(
@@ -37,6 +40,8 @@ public sealed class CreateUserHandler
         var user = new User(normalizedEmail, displayName);
 
         await _userRepository.AddAsync(user, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return user;
     }

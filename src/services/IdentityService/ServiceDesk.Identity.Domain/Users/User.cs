@@ -1,4 +1,7 @@
 ﻿
+using ServiceDesk.Identity.Domain.Roles;
+
+
 namespace ServiceDesk.Identity.Domain.Users;
 
 public sealed class User
@@ -7,6 +10,10 @@ public sealed class User
     public string CorporateEmail { get; private set; }
     public string DisplayName { get; private set; }
     public bool IsActive { get; private set; }
+    private readonly List<UserRole> _roles = new();
+
+    public IReadOnlyCollection<UserRole> Roles =>
+        _roles.AsReadOnly();
 
     public User(string corporateEmail, string displayName)
     {
@@ -34,4 +41,42 @@ public sealed class User
     {
         IsActive = true;
     }
+
+    //metodos para manejar roles
+
+    public void AssignRole(Role role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+
+        if (!IsActive)
+            throw new InvalidOperationException(
+                "Cannot assign roles to an inactive user.");
+
+        if (_roles.Any(userRole => userRole.RoleId == role.Id))
+            throw new InvalidOperationException(
+                "The user already has this role.");
+
+        _roles.Add(new UserRole(Id, role.Id));
+    }
+
+    public void RemoveRole(Role role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+
+        var userRole = _roles.FirstOrDefault(
+            userRole => userRole.RoleId == role.Id);
+
+        if (userRole is null)
+            throw new InvalidOperationException(
+                "The user does not have this role.");
+
+        _roles.Remove(userRole);
+    }
+
+    public bool HasRole(Guid roleId)
+    {
+        return _roles.Any(userRole =>
+            userRole.RoleId == roleId);
+    }
+
 }
