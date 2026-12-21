@@ -1,9 +1,11 @@
 ﻿
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using ServiceDesk.Identity.Application.Features.Users.CreateUser;
 using ServiceDesk.Identity.Infrastructure.Persistence;
+using ServiceDesk.Identity.Infrastructure.Persistence.Configurations;
 using ServiceDesk.Identity.Infrastructure.Persistence.UnitOfWork;
 using ServiceDesk.Identity.Infrastructure.Persistence.Repositories;
 using ServiceDesk.Identity.Domain.Roles;
@@ -14,7 +16,7 @@ namespace ServiceDesk.Identity.IntegrationTests;
 public sealed class UserPersistenceTests
 {
     [Fact]
-    public async Task SavesAndLoadsUser()
+    public async Task AddsPasswordHashToAnExistingUser()
     {
         // Arrange: Read connection string from User Secrets
         var configuration = new ConfigurationBuilder()
@@ -67,14 +69,41 @@ public sealed class UserPersistenceTests
             userId = user.Id;
         }
 
-        // Assert: Load the user using a different DbContext
+        const string password = "Integration-test-credential!42";
+        var hasher = new PasswordHasher<User>();
+
+        await using (var credentialsContext = new IdentityDbContext(options))
+        {
+            await credentialsContext.Database.UseTransactionAsync(transaction);
+
+            var existingUser = await credentialsContext.Users
+                .SingleAsync(user => user.Id == userId);
+            var passwordHash = credentialsContext.Entry(existingUser)
+                .Property<string?>(UserConfiguration.PasswordHashProperty);
+
+            Assert.Null(passwordHash.CurrentValue);
+            passwordHash.CurrentValue = hasher.HashPassword(existingUser, password);
+
+            await credentialsContext.SaveChangesAsync();
+        }
+
+        // Reload the profile and hash from the same row.
         await using (var readContext = new IdentityDbContext(options))
         {
             await readContext.Database.UseTransactionAsync(transaction);
 
             var loaded = await readContext.Users
-                .AsNoTracking()
                 .SingleAsync(user => user.Id == userId);
+            var storedHash = readContext.Entry(loaded)
+                .Property<string?>(UserConfiguration.PasswordHashProperty)
+                .CurrentValue;
+
+            Assert.NotNull(storedHash);
+            Assert.NotEqual(password, storedHash);
+            Assert.Equal(PasswordVerificationResult.Success,
+                hasher.VerifyHashedPassword(loaded, storedHash, password));
+            Assert.Equal(PasswordVerificationResult.Failed,
+                hasher.VerifyHashedPassword(loaded, storedHash, password + "wrong"));
 
             Assert.Equal(email, loaded.CorporateEmail);
             Assert.Equal("Usuario de integración", loaded.DisplayName);
