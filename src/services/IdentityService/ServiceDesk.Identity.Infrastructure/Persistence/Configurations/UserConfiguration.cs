@@ -7,6 +7,8 @@ namespace ServiceDesk.Identity.Infrastructure.Persistence.Configurations;
 
 public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
+    public const string PasswordHashProperty = "PasswordHash";
+
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.ToTable("users");
@@ -33,6 +35,10 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.IsActive)
             .HasColumnName("is_active")
             .IsRequired();
+
+        builder.Property<string>(PasswordHashProperty)
+            .HasColumnName("password_hash")
+            .IsRequired(false);
 
         builder.Navigation(user => user.Roles)
             .HasField("_roles")
